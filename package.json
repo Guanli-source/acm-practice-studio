@@ -1,0 +1,9 @@
+{
+  "name": "acm-practice-studio",
+  "version": "1.0.0",
+  "description": "Java ACM-Mode Practice Web App for Tech Recruitment Online Assessments",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

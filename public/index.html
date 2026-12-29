@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACM 笔试训练场 · Java 专精</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleSidebar" class="icon-btn" title="展开/收起题库目录">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-mark">ACM</span>
+          <span class="brand-title">秋招笔试训练场</span>
+          <span class="lang-pill">Java 本地判题</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <button id="btnPrevProblem" class="nav-btn" title="上一题">← 上一题</button>
+        <span id="currentProblemBadge" class="current-badge">加载中...</span>
+        <button id="btnNextProblem" class="nav-btn" title="下一题">下一题 →</button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="progress-wrap" title="已完成题目进度">
+          <span id="progressText" class="progress-text">0 / 12 AC</span>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <button id="btnCheatsheet" class="cheatsheet-btn">
+          <span>📘</span> Java I/O 速查表
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Problem List Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <span>秋招高频 ACM 题单</span>
+          <span class="sidebar-sub">按阶段递进</span>
+        </div>
+        <div id="problemList" class="problem-list"></div>
+      </aside>
+
+      <!-- Split Panes -->
+      <main class="split-container">
+        <!-- Left Pane: Problem Description -->
+        <section id="leftPane" class="pane left-pane">
+          <div class="pane-tabs">
+            <button class="tab-btn active" data-left-tab="desc">题目描述</button>
+            <button class="tab-btn" data-left-tab="pitfalls">
+              踩坑提示 <span id="pitfallCount" class="mini-badge">0</span>
+            </button>
+            <button class="tab-btn" data-left-tab="solution">Java 参考题解</button>
+          </div>
+
+          <div id="leftTabDesc" class="pane-body tab-panel active">
+            <div class="problem-header">
+              <div class="problem-title-row">
+                <h1 id="pTitle">加载中...</h1>
+                <span id="pSolvedTag" class="solved-tag hidden">✓ 已通过</span>
+              </div>
+              <div class="problem-meta">
+                <span id="pDifficulty" class="diff-badge">入门</span>
+                <span id="pTimeLimit" class="meta-pill">⏱ 1500ms</span>
+                <span id="pCaseCount" class="meta-pill">🧪 0 个测试点</span>
+                <div id="pTags" class="tag-group"></div>
+              </div>
+              <div class="io-pattern-box">
+                <span class="io-pattern-label">核心 IO 模式</span>
+                <span id="pIoPattern" class="io-pattern-text"></span>
+              </div>
+            </div>
+
+            <div class="doc-section">
+              <h3>题目背景与要求</h3>
+              <p id="pDescription" class="doc-text"></p>
+            </div>
+
+            <div class="doc-section">
+              <h3>输入格式</h3>
+              <p id="pInputFormat" class="doc-text"></p>
+            </div>
+
+            <div class="doc-section">
+              <h3>输出格式</h3>
+              <p id="pOutputFormat" class="doc-text"></p>
+            </div>
+
+            <div class="doc-section">
+              <h3>数据范围与约束</h3>
+              <pre id="pConstraints" class="constraint-box"></pre>
+            </div>
+
+            <div class="doc-section">
+              <h3>输入输出样例</h3>
+              <div id="pSamples" class="samples-list"></div>
+            </div>
+          </div>
+
+          <div id="leftTabPitfalls" class="pane-body tab-panel">
+            <div class="pitfalls-intro">
+              <strong>从 LeetCode 切换到 ACM 模式，本题最容易踩的坑：</strong>
+            </div>
+            <ul id="pPitfallsList" class="pitfalls-list"></ul>
+          </div>
+
+          <div id="leftTabSolution" class="pane-body tab-panel">
+            <div class="solution-header">
+              <div>
+                <h3>Java 参考实现（Main.java）</h3>
+                <p id="pSolutionNote" class="solution-note"></p>
+              </div>
+              <div class="solution-actions">
+                <button id="btnCopySolution" class="secondary-btn">复制题解</button>
+                <button id="btnApplySolution" class="secondary-btn">载入编辑器</button>
+              </div>
+            </div>
+            <pre id="pSolutionCode" class="code-preview"></pre>
+          </div>
+        </section>
+
+        <!-- Resizer -->
+        <div id="vResizer" class="v-resizer" title="拖动调整宽度"></div>
+
+        <!-- Right Pane: Editor & Console -->
+        <section id="rightPane" class="pane right-pane">
+          <!-- Editor Header -->
+          <div class="editor-toolbar">
+            <div class="editor-toolbar-left">
+              <span class="file-tab">☕ Main.java</span>
+              <select id="templateSelect" class="template-select" title="一键插入常用 Java ACM 输入输出模板">
+                <option value="">＋ 插入 IO 模板...</option>
+                <option value="fast">FastScanner + StringBuilder（秋招推荐）</option>
+                <option value="buffered">BufferedReader 按行读取（EOF / 不定长）</option>
+                <option value="scanner">Scanner 基础模板</option>
+                <option value="minimal">最小 Main.java 骨架</option>
+              </select>
+              <button id="btnResetCode" class="ghost-btn" title="恢复初始代码">重置</button>
+            </div>
+            <div class="editor-toolbar-right">
+              <span id="saveStatus" class="save-status">已自动保存</span>
+              <button id="btnRun" class="run-btn" title="快捷键 Ctrl + Enter">
+                ▶ 自测运行
+              </button>
+              <button id="btnSubmit" class="submit-btn" title="快捷键 Ctrl + Shift + Enter">
+                🚀 提交判题
+              </button>
+            </div>
+          </div>
+
+          <!-- Code Editor Area -->
+          <div class="editor-wrap">
+            <div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div>
+            <div class="editor-stage">
+              <pre id="codeHighlight" class="code-highlight" aria-hidden="true"></pre>
+              <textarea
+                id="codeEditor"
+                class="code-editor"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                placeholder="在这里编写 public class Main ..."
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Horizontal Resizer -->
+          <div id="hResizer" class="h-resizer" title="拖动调整控制台高度"></div>
+
+          <!-- Console Area -->
+          <div id="consolePane" class="console-pane">
+            <div class="console-tabs">
+              <div class="console-tab-group">
+                <button class="tab-btn active" data-console-tab="custom">自测控制台</button>
+                <button class="tab-btn" data-console-tab="judge">
+                  判题结果 <span id="judgeVerdictPill" class="verdict-mini hidden"></span>
+                </button>
+              </div>
+              <div class="console-shortcuts">
+                <span>Ctrl+Enter 自测</span>
+                <span>·</span>
+                <span>Ctrl+Shift+Enter 提交</span>
+              </div>
+            </div>
+
+            <!-- Custom Stdin / Stdout Tab -->
+            <div id="consoleTabCustom" class="console-body tab-panel active">
+              <div class="custom-io-grid">
+                <div class="io-col">
+                  <div class="io-col-header">
+                    <span>标准输入 (stdin)</span>
+                    <button id="btnFillSample1" class="link-btn">填入样例 1</button>
+                  </div>
+                  <textarea
+                    id="customStdin"
+                    class="io-textarea"
+                    spellcheck="false"
+                    placeholder="在这里粘贴或编辑你的测试输入..."
+                  ></textarea>
+                </div>
+                <div class="io-col">
+                  <div class="io-col-header">
+                    <span>运行输出 (stdout / stderr)</span>
+                    <span id="runMeta" class="run-meta"></span>
+                  </div>
+                  <pre id="customOutput" class="io-output">点击「▶ 自测运行」查看你的 Java 程序输出。</pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- Judge Result Tab -->
+            <div id="consoleTabJudge" class="console-body tab-panel">
+              <div id="judgeEmpty" class="empty-state">
+                点击右上角「🚀 提交判题」，系统将用本地 JDK 编译并运行所有测试点（含边界与大数据压测）。
+              </div>
+              <div id="judgeResultContainer" class="judge-container hidden">
+                <div id="judgeBanner" class="judge-banner"></div>
+                <pre id="judgeCompileError" class="error-box hidden"></pre>
+                <div id="judgeCasesList" class="cases-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Java ACM I/O Cheatsheet Modal -->
+  <div id="cheatsheetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>📘 Java ACM 模式输入输出速查表（秋招笔试必备）</h2>
+          <p class="modal-sub">彻底告别 LeetCode 核心代码模式，一页掌握所有大厂笔试 IO 写法</p>
+        </div>
+        <button id="btnCloseModal" class="icon-btn" title="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cheat-grid">
+          <div class="cheat-card">
+            <div class="cheat-card-head">
+              <h3>1. 万能快读模板：FastScanner + StringBuilder（最推荐）</h3>
+              <button class="secondary-btn" data-insert-template="fast">填入编辑器</button>
+            </div>
+            <p class="cheat-desc">
+              适用于 95% 的秋招笔试题（包括 N = 10^5 ~ 10^6 大数据量、整数与字符串混合输入、多组测试），自动跳过空行和换行符，永不吞行、不超时。
+            </p>
+            <pre class="code-preview small-code">import java.io.*;
+import java.util.*;
+
+public class Main {
+    static class FastScanner {
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        StringTokenizer st;
+        String next() throws IOException {
+            while (st == null || !st.hasMoreTokens()) {
+                String line = br.readLine();
+                if (line == null) return null;
+                st = new StringTokenizer(line);
+            }
+            return st.nextToken();
+        }
+        int nextInt() throws IOException { return Integer.parseInt(next()); }
+        long nextLong() throws IOException { return Long.parseLong(next()); }
+        double nextDouble() throws IOException { return Double.parseDouble(next()); }
+    }
+
+    public static void main(String[] args) throws Exception {
+        FastScanner fs = new FastScanner();
+        StringBuilder out = new StringBuilder();
+        // 读入数据...
+        System.out.print(out);
+    }
+}</pre>
+          </div>
+
+          <div class="cheat-card">
+            <div class="cheat-card-head">
+              <h3>2. 按行读取模板：BufferedReader（EOF / 不定长行 / 逗号分隔）</h3>
+              <button class="secondary-btn" data-insert-template="buffered">填入编辑器</button>
+            </div>
+            <p class="cheat-desc">
+              当题目「每行元素个数不确定」、「需要保留整行空格」或「读到 EOF 为止」时使用。
+            </p>
+            <pre class="code-preview small-code">BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+StringBuilder out = new StringBuilder();
+String line;
+while ((line = br.readLine()) != null) {
+    line = line.trim();
+    if (line.isEmpty()) continue;
+    // 空格分隔用 StringTokenizer；逗号分隔用 line.split(",")
+    StringTokenizer st = new StringTokenizer(line);
+    while (st.hasMoreTokens()) {
+        long x = Long.parseLong(st.nextToken());
+    }
+}
+System.out.print(out);</pre>
+          </div>
+
+          <div class="cheat-card full-span">
+            <h3>3. LeetCode 选手转 ACM 模式 6 大必避深坑</h3>
+            <div class="pitfall-grid">
+              <div class="pitfall-item">
+                <strong>① 类名与包名</strong>
+                <p>必须写 <code>public class Main</code>，绝对不能带 <code>package xxx;</code>，否则线上直接编译报错（CE）。</p>
+              </div>
+              <div class="pitfall-item">
+                <strong>② nextInt() 后接 nextLine() 吞换行</strong>
+                <p><code>sc.nextInt()</code> 不会消费行尾的 <code>\n</code>，紧接着调用 <code>sc.nextLine()</code> 会读到空字符串！建议统一用 <code>BufferedReader</code>。</p>
+              </div>
+              <div class="pitfall-item">
+                <strong>③ Scanner 读 10^5 数据会 TLE</strong>
+                <p>只要数据规模 <code>N ≥ 5×10^4</code>，立刻放弃 <code>Scanner</code> 和循环 <code>System.out.println</code>，换 <code>FastScanner + StringBuilder</code>。</p>
+              </div>
+              <div class="pitfall-item">
+                <strong>④ 整数溢出用 long</strong>
+                <p>看到 <code>10^9</code> 求和或相乘，果断全用 <code>long</code>，取模写 <code>1_000_000_007L</code>。</p>
+              </div>
+              <div class="pitfall-item">
+                <strong>⑤ 内部节点类必须加 static</strong>
+                <p>自己定义 <code>ListNode</code> / <code>TreeNode</code> 时，写在 <code>Main</code> 里必须加 <code>static class</code> 才能在 <code>main</code> 中直接 <code>new</code>。</p>
+              </div>
+              <div class="pitfall-item">
+                <strong>⑥ 多组用例清空状态</strong>
+                <p><code>T</code> 组测试数据时，尽量把数组/集合定义为局部变量，避免静态全局变量残留上一组用例的脏数据。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
