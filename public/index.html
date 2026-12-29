@@ -21,8 +21,11 @@
         <div class="brand">
           <span class="brand-mark">ACM</span>
           <span class="brand-title">秋招笔试训练场</span>
-          <span class="lang-pill">Java 本地判题</span>
         </div>
+        <nav class="mode-switcher" aria-label="练习界面切换">
+          <button class="mode-tab active" data-track="io">⚡ ACM IO 专项</button>
+          <button class="mode-tab" data-track="hot100">🔥 Hot 100 · ACM</button>
+        </nav>
       </div>
 
       <div class="topbar-center">
@@ -49,8 +52,11 @@
       <!-- Problem List Sidebar -->
       <aside id="sidebar" class="sidebar">
         <div class="sidebar-header">
-          <span>秋招高频 ACM 题单</span>
-          <span class="sidebar-sub">按阶段递进</span>
+          <span id="sidebarTitle">秋招高频 ACM 题单</span>
+          <span id="sidebarSub" class="sidebar-sub">按阶段递进</span>
+        </div>
+        <div class="sidebar-search">
+          <input id="problemSearch" type="text" placeholder="搜索题号、标题或标签..." autocomplete="off" />
         </div>
         <div id="problemList" class="problem-list"></div>
       </aside>

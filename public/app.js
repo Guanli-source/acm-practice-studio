@@ -88,15 +88,21 @@ const VERDICT_LABELS = {
 };
 
 const state = {
+  track: 'io',
   problems: [],
+  lastProblemByTrack: {},
   currentProblem: null,
   solvedSet: new Set(),
+  searchQuery: '',
   isRunning: false,
 };
 
 // DOM elements
 const els = {
   sidebar: document.getElementById('sidebar'),
+  sidebarTitle: document.getElementById('sidebarTitle'),
+  sidebarSub: document.getElementById('sidebarSub'),
+  problemSearch: document.getElementById('problemSearch'),
   btnToggleSidebar: document.getElementById('btnToggleSidebar'),
   problemList: document.getElementById('problemList'),
   btnPrevProblem: document.getElementById('btnPrevProblem'),
@@ -181,8 +187,8 @@ function saveSolvedState() {
 }
 
 function updateProgressUI() {
-  const total = state.problems.length || 12;
-  const done = state.solvedSet.size;
+  const total = state.problems.length || 1;
+  const done = state.problems.filter((p) => state.solvedSet.has(p.id)).length;
   els.progressText.textContent = `${done} / ${total} AC`;
   els.progressFill.style.width = `${Math.round((done / total) * 100)}%`;
 }
@@ -288,13 +294,26 @@ function switchConsoleTab(tabName) {
 }
 
 function renderSidebar() {
+  const q = state.searchQuery.trim().toLowerCase();
+  const filtered = q
+    ? state.problems.filter((p) => {
+        const text = `${p.lcNumber ? 'lc' + p.lcNumber : ''} ${p.order} ${p.title} ${p.stageLabel} ${(p.tags || []).join(' ')}`.toLowerCase();
+        return text.includes(q);
+      })
+    : state.problems;
+
   const stages = new Map();
-  state.problems.forEach((p) => {
+  filtered.forEach((p) => {
     if (!stages.has(p.stageLabel)) stages.set(p.stageLabel, []);
     stages.get(p.stageLabel).push(p);
   });
 
   els.problemList.innerHTML = '';
+  if (filtered.length === 0) {
+    els.problemList.innerHTML = '<div class="empty-state" style="padding:20px 10px;font-size:12.5px;">没有匹配的题目</div>';
+    return;
+  }
+
   stages.forEach((items, stageLabel) => {
     const group = document.createElement('div');
     group.className = 'stage-group';
@@ -311,14 +330,16 @@ function renderSidebar() {
         btn.classList.add('active');
       }
       const isSolved = state.solvedSet.has(p.id);
+      const displayTitle = p.lcNumber ? `${p.title}` : `${p.order}. ${p.title}`;
+      const lcBadge = p.lcNumber ? `<span class="lc-num-badge">LC ${p.lcNumber}</span>` : '';
       btn.innerHTML = `
         <span class="p-status-dot ${isSolved ? 'solved' : ''}">✓</span>
         <div class="p-item-info">
-          <div class="p-item-title">${p.order}. ${escapeHtml(p.title)}</div>
+          <div class="p-item-title">${lcBadge} ${escapeHtml(displayTitle)}</div>
           <div class="p-item-meta">
             <span class="diff-${p.difficulty}">${p.difficulty}</span>
             <span>·</span>
-            <span>${escapeHtml(p.tags[0] || '')}</span>
+            <span>${escapeHtml(p.tags[p.lcNumber ? 1 : 0] || p.tags[0] || '')}</span>
           </div>
         </div>
       `;
@@ -344,15 +365,19 @@ async function selectProblem(id) {
     if (!res.ok) throw new Error('加载题目失败');
     const detail = await res.json();
     state.currentProblem = detail;
+    state.lastProblemByTrack[state.track] = detail.id;
 
     // Header badge & nav buttons
     const idx = state.problems.findIndex((p) => p.id === id);
-    els.currentProblemBadge.textContent = `#${detail.order} ${detail.title}`;
+    const prefix = detail.lcNumber ? `LC ${detail.lcNumber}` : `#${detail.order}`;
+    els.currentProblemBadge.textContent = `${prefix} · ${detail.title}`;
     els.btnPrevProblem.disabled = idx <= 0;
     els.btnNextProblem.disabled = idx >= state.problems.length - 1;
 
     // Problem content
-    els.pTitle.textContent = `${detail.order}. ${detail.title}`;
+    els.pTitle.textContent = detail.lcNumber
+      ? `LC ${detail.lcNumber}. ${detail.title}`
+      : `${detail.order}. ${detail.title}`;
     els.pSolvedTag.classList.toggle('hidden', !state.solvedSet.has(detail.id));
     els.pDifficulty.textContent = detail.difficulty;
     els.pDifficulty.className = `diff-badge diff-${detail.difficulty}`;
@@ -681,7 +706,54 @@ function initEditor() {
   });
 }
 
+async function switchTrack(track) {
+  if (track !== 'io' && track !== 'hot100') track = 'io';
+  state.track = track;
+  state.searchQuery = '';
+  els.problemSearch.value = '';
+  window.location.hash = track;
+
+  document.querySelectorAll('.mode-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.track === track);
+  });
+
+  if (track === 'hot100') {
+    els.sidebarTitle.textContent = 'LeetCode Hot 100 · ACM';
+    els.sidebarSub.textContent = '高频原题改写';
+  } else {
+    els.sidebarTitle.textContent = '秋招高频 ACM 题单';
+    els.sidebarSub.textContent = '按阶段递进';
+  }
+
+  const res = await fetch(`/api/problems?track=${encodeURIComponent(track)}`);
+  const data = await res.json();
+  state.problems = data.problems || [];
+  updateProgressUI();
+  renderSidebar();
+
+  if (state.problems.length > 0) {
+    const savedId = state.lastProblemByTrack[track];
+    const targetId = state.problems.some((p) => p.id === savedId)
+      ? savedId
+      : state.problems[0].id;
+    await selectProblem(targetId);
+  }
+}
+
 function bindEvents() {
+  document.querySelectorAll('.mode-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.track !== state.track) {
+        switchTrack(btn.dataset.track);
+      }
+    });
+  });
+
+  els.problemSearch.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    renderSidebar();
+  });
+
   els.btnToggleSidebar.addEventListener('click', () => {
     els.sidebar.classList.toggle('collapsed');
   });
@@ -789,15 +861,8 @@ async function init() {
     pre.innerHTML = highlightJava(pre.textContent);
   });
 
-  const res = await fetch('/api/problems');
-  const data = await res.json();
-  state.problems = data.problems || [];
-  updateProgressUI();
-  renderSidebar();
-
-  if (state.problems.length > 0) {
-    await selectProblem(state.problems[0].id);
-  }
+  const initialTrack = window.location.hash === '#hot100' ? 'hot100' : 'io';
+  await switchTrack(initialTrack);
 }
 
 init();

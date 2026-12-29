@@ -123,6 +123,45 @@ html, body {
   font-weight: 600;
 }
 
+.mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.mode-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+}
+
+.mode-tab[data-track="hot100"].active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
 .nav-btn {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
@@ -247,6 +286,40 @@ html, body {
   font-size: 11px;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.sidebar-search {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-search input {
+  width: 100%;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.sidebar-search input:focus {
+  border-color: var(--accent);
+}
+
+.sidebar-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.lc-num-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  padding: 0 5px;
+  border-radius: 4px;
 }
 
 .problem-list {
@@ -514,6 +587,10 @@ html, body {
 .diff-中等 {
   color: var(--amber);
   background: var(--amber-soft);
+}
+.diff-困难 {
+  color: var(--red);
+  background: var(--red-soft);
 }
 
 .meta-pill {

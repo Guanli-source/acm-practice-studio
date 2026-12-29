@@ -5,7 +5,14 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
-const problems = require('./data/problems');
+const ioProblems = require('./data/problems');
+const hot100Problems = require('./data/hot100');
+
+const TRACKS = {
+  io: ioProblems.map((p) => ({ ...p, track: 'io' })),
+  hot100: hot100Problems.map((p) => ({ ...p, track: 'hot100' })),
+};
+const ALL_PROBLEMS = [...TRACKS.io, ...TRACKS.hot100];
 
 const PORT = process.env.PORT || 3456;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -237,9 +244,12 @@ function cleanupDir(dirPath) {
   } catch (_) {}
 }
 
-function getProblemListSummary() {
-  return problems.map((p) => ({
+function getProblemListSummary(track = 'io') {
+  const list = TRACKS[track] || TRACKS.io;
+  return list.map((p) => ({
     id: p.id,
+    track: p.track,
+    lcNumber: p.lcNumber || null,
     order: p.order,
     title: p.title,
     stage: p.stage,
@@ -252,10 +262,12 @@ function getProblemListSummary() {
 }
 
 function getProblemDetail(id) {
-  const p = problems.find((item) => item.id === id);
+  const p = ALL_PROBLEMS.find((item) => item.id === id);
   if (!p) return null;
   return {
     id: p.id,
+    track: p.track,
+    lcNumber: p.lcNumber || null,
     order: p.order,
     title: p.title,
     stage: p.stage,
@@ -288,7 +300,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/problems' && req.method === 'GET') {
-      return sendJson(res, 200, { problems: getProblemListSummary() });
+      const track = urlObj.searchParams.get('track') || 'io';
+      return sendJson(res, 200, { track, problems: getProblemListSummary(track) });
     }
 
     if (pathname.startsWith('/api/problems/') && req.method === 'GET') {
@@ -332,7 +345,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/submit' && req.method === 'POST') {
       const body = await readBody(req);
       const { problemId, code } = body;
-      const problem = problems.find((p) => p.id === problemId);
+      const problem = ALL_PROBLEMS.find((p) => p.id === problemId);
       if (!problem) {
         return sendJson(res, 404, { error: '题目不存在' });
       }
