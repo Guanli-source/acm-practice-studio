@@ -707,7 +707,7 @@ function initEditor() {
 }
 
 async function switchTrack(track) {
-  if (track !== 'io' && track !== 'hot100') track = 'io';
+  if (!['io', 'hot100', 'extra'].includes(track)) track = 'io';
   state.track = track;
   state.searchQuery = '';
   els.problemSearch.value = '';
@@ -719,7 +719,10 @@ async function switchTrack(track) {
 
   if (track === 'hot100') {
     els.sidebarTitle.textContent = 'LeetCode Hot 100 · ACM';
-    els.sidebarSub.textContent = '高频原题改写';
+    els.sidebarSub.textContent = '100 道官方热题';
+  } else if (track === 'extra') {
+    els.sidebarTitle.textContent = '不在 Hot 100 中的常考题';
+    els.sidebarSub.textContent = '18 道高频补充';
   } else {
     els.sidebarTitle.textContent = '秋招高频 ACM 题单';
     els.sidebarSub.textContent = '按阶段递进';
@@ -861,7 +864,8 @@ async function init() {
     pre.innerHTML = highlightJava(pre.textContent);
   });
 
-  const initialTrack = window.location.hash === '#hot100' ? 'hot100' : 'io';
+  const hash = window.location.hash.replace('#', '');
+  const initialTrack = ['io', 'hot100', 'extra'].includes(hash) ? hash : 'io';
   await switchTrack(initialTrack);
 }
 

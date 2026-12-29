@@ -7,12 +7,14 @@ const { spawn } = require('child_process');
 
 const ioProblems = require('./data/problems');
 const hot100Problems = require('./data/hot100');
+const extraProblems = require('./data/extra');
 
 const TRACKS = {
   io: ioProblems.map((p) => ({ ...p, track: 'io' })),
   hot100: hot100Problems.map((p) => ({ ...p, track: 'hot100' })),
+  extra: extraProblems.map((p) => ({ ...p, track: 'extra' })),
 };
-const ALL_PROBLEMS = [...TRACKS.io, ...TRACKS.hot100];
+const ALL_PROBLEMS = [...TRACKS.io, ...TRACKS.hot100, ...TRACKS.extra];
 
 const PORT = process.env.PORT || 3456;
 const PUBLIC_DIR = path.join(__dirname, 'public');
